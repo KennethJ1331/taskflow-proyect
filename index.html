@@ -3,51 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TaskFlow Proyec</title>
+  <title>TaskFlow Proyect</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <header class="header">
+  <header class="header">
     <h1>TaskFlow Proyect</h1>
+    <p class="header-subtitle">Gestiona tus tareas eficientemente</p>
   </header>
 
   <div class="layout">
-
     <aside class="sidebar">
       <h2>Categorías</h2>
-      <ul>
-        <li>Trabajo</li>
-        <li>Personal</li>
-        <li>Estudio</li>
+      <ul class="category-list">
+        <li data-filter="all" class="active">Todas</li>
+        <li data-filter="trabajo">Trabajo</li>
+        <li data-filter="personal">Personal</li>
+        <li data-filter="estudio">Estudio</li>
       </ul>
+      
+      <div class="stats">
+        <h3>Estadísticas</h3>
+        <p>Total: <span id="total-count">0</span></p>
+        <p>Completadas: <span id="completed-count">0</span></p>
+      </div>
     </aside>
 
     <main class="main">
       <section class="tasks">
         <h2>Mis Tareas</h2>
-
-        <div class="task">
-          <span class="task-title">Diseñar bien la pagina</span>
-          <span class="task-category">Trabajo</span>
-          <span class="badge high">Alta</span>
+        
+        <div id="task-container">
+          <!-- Las tareas se generan dinámicamente -->
         </div>
 
-        <div class="task">
-          <span class="task-title">Aprender a programar</span>
-          <span class="task-category">Estudio</span>
-          <span class="badge medium">Media</span>
-        </div>
+        <form id="task-form">
+          <div class="form-row">
+            <input type="text" id="task-input" placeholder="Nueva tarea" required>
+            <select id="task-priority">
+              <option value="low">Baja</option>
+              <option value="medium" selected>Media</option>
+              <option value="high">Alta</option>
+            </select>
+            <select id="task-category">
+              <option value="trabajo">Trabajo</option>
+              <option value="personal">Personal</option>
+              <option value="estudio">Estudio</option>
+            </select>
+          </div>
+          <button type="submit">Añadir Tarea</button>
+        </form>
 
-        <div class="task">
-          <span class="task-title">Estudiar</span>
-          <span class="task-category">Personal</span>
-          <span class="badge low">baja</span>
-        </div>
-
+        <input type="text" id="search" placeholder="Buscar tarea...">
       </section>
     </main>
-
   </div>
 
+  <div id="notification" class="notification"></div>
+  <script src="app.js"></script>
 </body>
 </html>
