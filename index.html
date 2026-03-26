@@ -1,65 +1,574 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="scroll-smooth">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TaskFlow Proyect</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header class="header">
-    <h1>TaskFlow Proyect</h1>
-    <p class="header-subtitle">Gestiona tus tareas eficientemente</p>
-  </header>
-
-  <div class="layout">
-    <aside class="sidebar">
-      <h2>Categorías</h2>
-      <ul class="category-list">
-        <li data-filter="all" class="active">Todas</li>
-        <li data-filter="trabajo">Trabajo</li>
-        <li data-filter="personal">Personal</li>
-        <li data-filter="estudio">Estudio</li>
-      </ul>
-      
-      <div class="stats">
-        <h3>Estadísticas</h3>
-        <p>Total: <span id="total-count">0</span></p>
-        <p>Completadas: <span id="completed-count">0</span></p>
-      </div>
-    </aside>
-
-    <main class="main">
-      <section class="tasks">
-        <h2>Mis Tareas</h2>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Gestor de Tareas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'slide-in': 'slideIn 0.3s ease-out',
+                        'fade-in': 'fadeIn 0.2s ease-out',
+                    },
+                    keyframes: {
+                        slideIn: {
+                            '0%': { opacity: '0', transform: 'translateY(-10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Transiciones suaves para modo oscuro */
+        .transition-theme {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 300ms;
+        }
         
-        <div id="task-container">
-          <!-- Las tareas se generan dinámicamente -->
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen transition-theme font-sans antialiased">
+    
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 h-16 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between px-4 md:px-8 z-50 gap-4 transition-theme">
+        <div class="flex items-center gap-3 flex-shrink-0">
+            <div class="w-10 h-10 bg-indigo-500 hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-lg flex items-center justify-center text-xl font-bold shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105">✓</div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white tracking-tight">TaskFlow</h1>
         </div>
+        
+        <div class="flex-1 max-w-md flex items-center gap-3">
+            <div class="relative flex-1 group">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Buscar tareas..." 
+                    class="w-full pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-700 border border-transparent rounded-xl text-sm placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 dark:focus:ring-indigo-400/50 dark:focus:border-indigo-400 transition-all duration-300 hover:bg-white dark:hover:bg-slate-600 hover:shadow-md dark:text-slate-100"
+                >
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-indigo-500 transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            
+            <!-- Botón modo oscuro -->
+            <button 
+                id="themeToggle" 
+                class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 hover:text-indigo-600 dark:hover:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all duration-300 transform hover:scale-105 active:scale-95"
+                aria-label="Cambiar tema"
+            >
+                <!-- Sol (modo claro) -->
+                <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                <!-- Luna (modo oscuro) -->
+                <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
 
-        <form id="task-form">
-          <div class="form-row">
-            <input type="text" id="task-input" placeholder="Nueva tarea" required>
-            <select id="task-priority">
-              <option value="low">Baja</option>
-              <option value="medium" selected>Media</option>
-              <option value="high">Alta</option>
-            </select>
-            <select id="task-category">
-              <option value="trabajo">Trabajo</option>
-              <option value="personal">Personal</option>
-              <option value="estudio">Estudio</option>
-            </select>
-          </div>
-          <button type="submit">Añadir Tarea</button>
-        </form>
+    <div class="flex pt-16 min-h-screen pb-20 md:pb-0">
+        <!-- Sidebar Desktop -->
+        <aside class="w-72 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 p-6 fixed h-[calc(100vh-4rem)] overflow-y-auto hidden md:block transition-theme">
+            <nav class="space-y-1">
+                <div class="nav-item active flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-transparent hover:border-indigo-200 dark:hover:border-indigo-700 transition-all duration-300 group" data-filter="all">
+                    <span class="text-xl group-hover:scale-110 transition-transform duration-300">📋</span>
+                    <span class="flex-1 text-sm font-medium">Todas las tareas</span>
+                    <span class="nav-count px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-100 dark:bg-indigo-800 text-indigo-600 dark:text-indigo-300" id="count-all">0</span>
+                </div>
+                
+                <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-red-500 dark:hover:text-red-400 border border-transparent hover:border-red-100 dark:hover:border-red-900/30 transition-all duration-300 group" data-filter="high">
+                    <span class="text-xl group-hover:scale-110 transition-transform duration-300">🔴</span>
+                    <span class="flex-1 text-sm font-medium">Alta Prioridad</span>
+                    <span class="nav-count px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400" id="count-high">0</span>
+                </div>
+                
+                <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-amber-500 dark:hover:text-amber-400 border border-transparent hover:border-amber-100 dark:hover:border-amber-900/30 transition-all duration-300 group" data-filter="medium">
+                    <span class="text-xl group-hover:scale-110 transition-transform duration-300">🟡</span>
+                    <span class="flex-1 text-sm font-medium">Media Prioridad</span>
+                    <span class="nav-count px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400" id="count-medium">0</span>
+                </div>
+                
+                <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-emerald-500 dark:hover:text-emerald-400 border border-transparent hover:border-emerald-100 dark:hover:border-emerald-900/30 transition-all duration-300 group" data-filter="low">
+                    <span class="text-xl group-hover:scale-110 transition-transform duration-300">🟢</span>
+                    <span class="flex-1 text-sm font-medium">Baja Prioridad</span>
+                    <span class="nav-count px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400" id="count-low">0</span>
+                </div>
+                
+                <div class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/50 hover:text-emerald-500 dark:hover:text-emerald-400 border border-transparent hover:border-emerald-100 dark:hover:border-emerald-900/30 transition-all duration-300 group" data-filter="completed">
+                    <span class="text-xl group-hover:scale-110 transition-transform duration-300">✅</span>
+                    <span class="flex-1 text-sm font-medium">Completadas</span>
+                    <span class="nav-count px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400" id="count-completed">0</span>
+                </div>
+            </nav>
 
-        <input type="text" id="search" placeholder="Buscar tarea...">
-      </section>
-    </main>
-  </div>
+            <!-- Info adicional -->
+            <div class="mt-8 p-4 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-600">
+                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    💡 <span class="font-medium">Tip:</span> Haz clic en cualquier tarea para marcarla como completada.
+                </p>
+            </div>
+        </aside>
 
-  <div id="notification" class="notification"></div>
-  <script src="app.js"></script>
+        <!-- Main Content -->
+        <main class="flex-1 md:ml-72 p-4 md:p-8 max-w-6xl mx-auto w-full">
+            
+            <!-- Formulario -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 md:p-6 mb-6 shadow-sm hover:shadow-md transition-shadow duration-300">
+                <div class="flex flex-col lg:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <input 
+                            type="text" 
+                            id="taskInput" 
+                            placeholder="¿Qué necesitas hacer?" 
+                            maxlength="100"
+                            class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 dark:focus:ring-indigo-400/50 dark:focus:border-indigo-400 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700 hover:shadow-sm dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
+                        >
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <select 
+                            id="priorityInput" 
+                            class="px-4 py-3.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 dark:focus:ring-indigo-400/50 dark:focus:border-indigo-400 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700 cursor-pointer dark:text-slate-100"
+                        >
+                            <option value="low">🟢 Baja</option>
+                            <option value="medium" selected>🟡 Media</option>
+                            <option value="high">🔴 Alta</option>
+                        </select>
+                        
+                        <select 
+                            id="categoryInput" 
+                            class="px-4 py-3.5 bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 dark:focus:ring-indigo-400/50 dark:focus:border-indigo-400 transition-all duration-300 hover:bg-white dark:hover:bg-slate-700 cursor-pointer dark:text-slate-100"
+                        >
+                            <option value="work">💼 Trabajo</option>
+                            <option value="personal">🏠 Personal</option>
+                            <option value="study">📚 Estudio</option>
+                        </select>
+                        
+                        <button 
+                            id="addTaskBtn" 
+                            class="px-6 py-3.5 bg-indigo-500 hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white rounded-xl font-semibold shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/50 active:scale-95 transition-all duration-300 flex items-center gap-2 group"
+                        >
+                            <svg class="w-5 h-5 group-hover:rotate-90 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span class="hidden sm:inline">Añadir</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header de sección -->
+            <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+                <h2 class="text-xl md:text-2xl font-bold text-slate-800 dark:text-white" id="sectionTitle">Todas las tareas</h2>
+                <button 
+                    id="clearCompletedBtn" 
+                    class="hidden px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl text-sm font-medium hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 focus:outline-none focus:ring-2 focus:ring-red-500/30 active:scale-95 transition-all duration-300 flex items-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    Limpiar completadas
+                </button>
+            </div>
+
+            <!-- Lista de tareas -->
+            <div id="tasksList" class="space-y-4"></div>
+
+            <!-- Empty state -->
+            <div id="emptyState" class="hidden text-center py-16 animate-fade-in">
+                <div class="w-24 h-24 mx-auto mb-6 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center text-4xl shadow-inner">
+                    📝
+                </div>
+                <p class="text-xl font-semibold text-slate-600 dark:text-slate-300 mb-2">No hay tareas</p>
+                <p class="text-sm text-slate-400 dark:text-slate-500">¡Añade una nueva tarea para comenzar!</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Navegación móvil -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 p-2 flex justify-around z-40 safe-area-pb transition-theme">
+        <button onclick="setFilter('all')" class="flex flex-col items-center p-3 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-indigo-500 dark:hover:text-indigo-400 active:scale-95 transition-all duration-300">
+            <span class="text-xl mb-1">📋</span>
+            <span class="text-[10px] font-medium">Todas</span>
+        </button>
+        <button onclick="setFilter('high')" class="flex flex-col items-center p-3 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-red-500 dark:hover:text-red-400 active:scale-95 transition-all duration-300">
+            <span class="text-xl mb-1">🔴</span>
+            <span class="text-[10px] font-medium">Alta</span>
+        </button>
+        <button onclick="setFilter('medium')" class="flex flex-col items-center p-3 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-amber-500 dark:hover:text-amber-400 active:scale-95 transition-all duration-300">
+            <span class="text-xl mb-1">🟡</span>
+            <span class="text-[10px] font-medium">Media</span>
+        </button>
+        <button onclick="setFilter('completed')" class="flex flex-col items-center p-3 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-emerald-500 dark:hover:text-emerald-400 active:scale-95 transition-all duration-300">
+            <span class="text-xl mb-1">✅</span>
+            <span class="text-[10px] font-medium">Hechas</span>
+        </button>
+    </nav>
+
+    <script>
+        // Gestión de tareas
+        class TaskManager {
+            constructor() {
+                this.tasks = JSON.parse(localStorage.getItem('taskflow_tasks')) || [];
+                this.currentFilter = 'all';
+                this.searchTerm = '';
+                this.init();
+            }
+
+            init() {
+                this.cacheDOM();
+                this.bindEvents();
+                this.initTheme();
+                this.render();
+            }
+
+            cacheDOM() {
+                this.taskInput = document.getElementById('taskInput');
+                this.priorityInput = document.getElementById('priorityInput');
+                this.categoryInput = document.getElementById('categoryInput');
+                this.addTaskBtn = document.getElementById('addTaskBtn');
+                this.tasksList = document.getElementById('tasksList');
+                this.emptyState = document.getElementById('emptyState');
+                this.searchInput = document.getElementById('searchInput');
+                this.sectionTitle = document.getElementById('sectionTitle');
+                this.clearCompletedBtn = document.getElementById('clearCompletedBtn');
+                this.themeToggle = document.getElementById('themeToggle');
+                this.counts = {
+                    all: document.getElementById('count-all'),
+                    high: document.getElementById('count-high'),
+                    medium: document.getElementById('count-medium'),
+                    low: document.getElementById('count-low'),
+                    completed: document.getElementById('count-completed')
+                };
+            }
+
+            bindEvents() {
+                this.addTaskBtn.addEventListener('click', () => this.addTask());
+                this.taskInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.addTask();
+                });
+                
+                this.searchInput.addEventListener('input', (e) => {
+                    this.searchTerm = e.target.value.toLowerCase();
+                    this.render();
+                });
+
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        document.querySelectorAll('.nav-item').forEach(i => {
+                            i.classList.remove('active', 'bg-indigo-50', 'dark:bg-indigo-900/30', 'text-indigo-600', 'dark:text-indigo-400');
+                            i.classList.add('text-slate-600', 'dark:text-slate-400');
+                        });
+                        item.classList.remove('text-slate-600', 'dark:text-slate-400');
+                        item.classList.add('active', 'bg-indigo-50', 'dark:bg-indigo-900/30', 'text-indigo-600', 'dark:text-indigo-400');
+                        this.currentFilter = item.dataset.filter;
+                        this.updateTitle();
+                        this.render();
+                    });
+                });
+
+                this.clearCompletedBtn.addEventListener('click', () => this.clearCompleted());
+                
+                // Toggle tema
+                this.themeToggle.addEventListener('click', () => this.toggleTheme());
+            }
+
+            initTheme() {
+                const savedTheme = localStorage.getItem('taskflow_theme');
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                
+                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                }
+            }
+
+            toggleTheme() {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('taskflow_theme', isDark ? 'dark' : 'light');
+                
+                // Animación del botón
+                this.themeToggle.style.transform = 'scale(0.9)';
+                setTimeout(() => this.themeToggle.style.transform = '', 150);
+            }
+
+            addTask() {
+                const text = this.taskInput.value.trim();
+                if (!text) {
+                    this.taskInput.focus();
+                    return;
+                }
+
+                const task = {
+                    id: Date.now(),
+                    text,
+                    priority: this.priorityInput.value,
+                    category: this.categoryInput.value,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+
+                this.tasks.unshift(task);
+                this.save();
+                this.render();
+                
+                this.taskInput.value = '';
+                this.taskInput.focus();
+            }
+
+            deleteTask(id) {
+                if (confirm('¿Eliminar esta tarea permanentemente?')) {
+                    this.tasks = this.tasks.filter(t => t.id !== id);
+                    this.save();
+                    this.render();
+                }
+            }
+
+            toggleTask(id) {
+                const task = this.tasks.find(t => t.id === id);
+                if (task) {
+                    task.completed = !task.completed;
+                    this.save();
+                    this.render();
+                }
+            }
+
+            clearCompleted() {
+                if (confirm('¿Eliminar todas las tareas completadas?')) {
+                    this.tasks = this.tasks.filter(t => !t.completed);
+                    this.save();
+                    this.render();
+                }
+            }
+
+            save() {
+                localStorage.setItem('taskflow_tasks', JSON.stringify(this.tasks));
+            }
+
+            getCategory(category) {
+                const cats = {
+                    work: { 
+                        bg: 'bg-indigo-100 dark:bg-indigo-900/40', 
+                        text: 'text-indigo-700 dark:text-indigo-300', 
+                        icon: '💼', 
+                        name: 'Trabajo' 
+                    },
+                    personal: { 
+                        bg: 'bg-emerald-100 dark:bg-emerald-900/40', 
+                        text: 'text-emerald-700 dark:text-emerald-300', 
+                        icon: '🏠', 
+                        name: 'Personal' 
+                    },
+                    study: { 
+                        bg: 'bg-amber-100 dark:bg-amber-900/40', 
+                        text: 'text-amber-700 dark:text-amber-300', 
+                        icon: '📚', 
+                        name: 'Estudio' 
+                    }
+                };
+                return cats[category] || cats.work;
+            }
+
+            getPriority(priority) {
+                const priorities = {
+                    high: { 
+                        bg: 'bg-red-100 dark:bg-red-900/40', 
+                        text: 'text-red-700 dark:text-red-300', 
+                        border: 'border-red-500',
+                        label: 'Alta' 
+                    },
+                    medium: { 
+                        bg: 'bg-amber-100 dark:bg-amber-900/40', 
+                        text: 'text-amber-700 dark:text-amber-300', 
+                        border: 'border-amber-500',
+                        label: 'Media' 
+                    },
+                    low: { 
+                        bg: 'bg-emerald-100 dark:bg-emerald-900/40', 
+                        text: 'text-emerald-700 dark:text-emerald-300', 
+                        border: 'border-emerald-500',
+                        label: 'Baja' 
+                    }
+                };
+                return priorities[priority];
+            }
+
+            formatDate(date) {
+                const d = new Date(date);
+                const now = new Date();
+                const diff = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+                
+                if (diff === 0) return 'Hoy';
+                if (diff === 1) return 'Ayer';
+                return d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+            }
+
+            getFiltered() {
+                let filtered = this.tasks;
+
+                switch (this.currentFilter) {
+                    case 'completed': filtered = filtered.filter(t => t.completed); break;
+                    case 'high':
+                    case 'medium':
+                    case 'low': filtered = filtered.filter(t => t.priority === this.currentFilter && !t.completed); break;
+                    default: filtered = [...filtered.filter(t => !t.completed), ...filtered.filter(t => t.completed)];
+                }
+
+                if (this.searchTerm) {
+                    filtered = filtered.filter(t => t.text.toLowerCase().includes(this.searchTerm));
+                }
+
+                return filtered;
+            }
+
+            updateCounts() {
+                const counts = {
+                    all: this.tasks.length,
+                    high: this.tasks.filter(t => t.priority === 'high' && !t.completed).length,
+                    medium: this.tasks.filter(t => t.priority === 'medium' && !t.completed).length,
+                    low: this.tasks.filter(t => t.priority === 'low' && !t.completed).length,
+                    completed: this.tasks.filter(t => t.completed).length
+                };
+
+                Object.keys(counts).forEach(key => {
+                    if (this.counts[key]) this.counts[key].textContent = counts[key];
+                });
+
+                if (counts.completed > 0) {
+                    this.clearCompletedBtn.classList.remove('hidden');
+                } else {
+                    this.clearCompletedBtn.classList.add('hidden');
+                }
+            }
+
+            updateTitle() {
+                const titles = {
+                    all: 'Todas las tareas',
+                    high: 'Alta prioridad',
+                    medium: 'Media prioridad',
+                    low: 'Baja prioridad',
+                    completed: 'Completadas'
+                };
+                this.sectionTitle.textContent = titles[this.currentFilter] || 'Tareas';
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            render() {
+                const filtered = this.getFiltered();
+                
+                if (filtered.length === 0) {
+                    this.tasksList.innerHTML = '';
+                    this.emptyState.classList.remove('hidden');
+                } else {
+                    this.emptyState.classList.add('hidden');
+                    this.tasksList.innerHTML = filtered.map(task => {
+                        const cat = this.getCategory(task.category);
+                        const pri = this.getPriority(task.priority);
+                        
+                        return `
+                            <article class="group animate-slide-in bg-white dark:bg-slate-800 border-l-4 ${pri.border} border-y border-r border-slate-200 dark:border-slate-700 rounded-2xl p-5 relative overflow-hidden cursor-pointer hover:shadow-lg dark:hover:shadow-slate-900/50 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-300 ${task.completed ? 'opacity-60 bg-slate-50 dark:bg-slate-800/50' : ''}" onclick="window.toggleTask(${task.id})">
+                                <div class="flex justify-between items-start mb-3 gap-3">
+                                    <div class="flex gap-2 flex-wrap">
+                                        <span class="px-3 py-1.5 rounded-lg text-xs font-bold ${cat.bg} ${cat.text} flex items-center gap-1.5 transition-transform duration-300 group-hover:scale-105">
+                                            ${cat.icon} ${cat.name}
+                                        </span>
+                                        <span class="px-3 py-1.5 rounded-lg text-xs font-bold ${pri.bg} ${pri.text} transition-transform duration-300 group-hover:scale-105">
+                                            ${pri.label}
+                                        </span>
+                                    </div>
+                                    <button onclick="event.stopPropagation(); window.deleteTask(${task.id})" class="opacity-0 group-hover:opacity-100 px-3 py-1.5 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg text-xs font-bold hover:bg-red-200 dark:hover:bg-red-900/50 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-500/50 active:scale-95 transition-all duration-300 flex items-center gap-1.5">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                        Eliminar
+                                    </button>
+                                </div>
+                                
+                                <h3 class="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-3 select-none leading-relaxed ${task.completed ? 'line-through text-slate-400 dark:text-slate-500' : ''}">
+                                    ${this.escapeHtml(task.text)}
+                                </h3>
+                                
+                                <div class="flex justify-between items-center pt-4 border-t border-slate-100 dark:border-slate-700/50">
+                                    <span class="text-xs font-medium text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                        </svg>
+                                        ${this.formatDate(task.createdAt)}
+                                    </span>
+                                    <label class="flex items-center gap-2.5 cursor-pointer text-sm font-medium ${task.completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'} hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors duration-300" onclick="event.stopPropagation()">
+                                        <div class="relative">
+                                            <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="window.toggleTask(${task.id})" class="peer w-5 h-5 rounded border-2 border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500/50 dark:focus:ring-indigo-400/50 focus:ring-2 cursor-pointer transition-all duration-300 checked:border-indigo-500 dark:checked:border-indigo-400">
+                                        </div>
+                                        <span>${task.completed ? 'Completada' : 'Pendiente'}</span>
+                                    </label>
+                                </div>
+                            </article>
+                        `;
+                    }).join('');
+                }
+
+                this.updateCounts();
+            }
+        }
+
+        // Inicializar
+        const taskManager = new TaskManager();
+
+        // Exponer funciones globales
+        window.toggleTask = (id) => taskManager.toggleTask(id);
+        window.deleteTask = (id) => taskManager.deleteTask(id);
+        window.setFilter = (filter) => {
+            document.querySelectorAll('.nav-item').forEach(i => {
+                i.classList.remove('active', 'bg-indigo-50', 'dark:bg-indigo-900/30', 'text-indigo-600', 'dark:text-indigo-400');
+                i.classList.add('text-slate-600', 'dark:text-slate-400');
+            });
+            const item = document.querySelector(`[data-filter="${filter}"]`);
+            if (item) {
+                item.classList.remove('text-slate-600', 'dark:text-slate-400');
+                item.classList.add('active', 'bg-indigo-50', 'dark:bg-indigo-900/30', 'text-indigo-600', 'dark:text-indigo-400');
+            }
+            taskManager.currentFilter = filter;
+            taskManager.updateTitle();
+            taskManager.render();
+        };
+    </script>
 </body>
 </html>
